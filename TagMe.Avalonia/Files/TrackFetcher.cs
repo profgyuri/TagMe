@@ -1,25 +1,67 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.IO.Enumeration;
 using System.Linq;
+using System.Runtime.CompilerServices;
+using System.Threading;
+using System.Threading.Tasks;
 using TagMe.Avalonia.Models;
 
 namespace TagMe.Avalonia.Files;
 
 public class TrackFetcher : ITrackFetcher
 {
-    public IEnumerable<Track> GetFromFilePaths(IEnumerable<string> files)
+    public async IAsyncEnumerable<Track> GetFromFilePaths(IEnumerable<string> files, 
+        [EnumeratorCancellation] CancellationToken ct = default, 
+        IProgress<ScanProgress> progress = null)
     {
-        return files.Select(AnalyzeFilePath);
+        var processed = 0;
+        var total = files.Count();
+        
+        foreach (var path in files)
+        {
+            if (ct.IsCancellationRequested)
+            {
+                yield break;
+            }
+            
+            var track = await Task.Run(() => AnalyzeFilePath(path), ct);
+            progress?.Report(new ScanProgress(track, ++processed, total));
+            yield return track;
+        }
     }
 
-    public IEnumerable<Track> GetFromFolderPath(string path)
+    public async IAsyncEnumerable<Track> GetFromFolderPath(string path, 
+        [EnumeratorCancellation] CancellationToken ct = default, 
+        IProgress<ScanProgress> progress = null)
     {
-        return new DirectoryInfo(path)
-            .EnumerateFiles()
-            .Where(info => SupportedFileTypes.Audio.Patterns!.Any(pattern => 
-                FileSystemName.MatchesSimpleExpression(pattern, info.Name, ignoreCase: true)))
-            .Select(info => AnalyzeFilePath(info.FullName));
+        var fileInfos = await Task.Run(() =>
+        {
+            return new DirectoryInfo(path)
+                .EnumerateFiles()
+                .Where(info =>
+                {
+                    return SupportedFileTypes.Audio.Patterns!.Any(pattern =>
+                    {
+                        return FileSystemName.MatchesSimpleExpression(pattern, info.Name, ignoreCase: true);
+                    });
+                });
+        });
+        
+        var processed = 0;
+        var total = fileInfos.Count();
+        foreach (var info in fileInfos)
+        {
+            if (ct.IsCancellationRequested)
+            {
+                yield break;
+            }
+            
+            var track = await Task.Run(() => AnalyzeFilePath(info.FullName), ct);
+            progress?.Report(new ScanProgress(track, ++processed, total));
+            yield return track;
+        }
     }
 
     private Track AnalyzeFilePath(string path)

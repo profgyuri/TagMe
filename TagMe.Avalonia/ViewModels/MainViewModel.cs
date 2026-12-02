@@ -18,6 +18,9 @@ public partial class MainViewModel : ViewModelBase
 {
     private readonly ITrackFetcher  _trackFetcher = null!;
     private readonly ITagFilenameEditor  _tagFilenameEditor = null!;
+    private readonly Progress<ScanProgress> _scanProgress = null!;
+    private int _previousPercent = -1;
+    private CancellationTokenSource _fileScanCts = null!;
 
     public MainViewModel()
     { }
@@ -26,6 +29,15 @@ public partial class MainViewModel : ViewModelBase
     {
         _trackFetcher = trackFetcher;
         _tagFilenameEditor = tagFilenameEditor;
+        
+        _scanProgress = new Progress<ScanProgress>();
+        _scanProgress.ProgressChanged += (s, p) =>
+        {
+            if (p.Percent == _previousPercent) return;
+            
+            _previousPercent = p.Percent;
+            StatusText = p.Percent == 100 ? "Done" : $"{p.Percent}%";
+        };
     }
 
     private List<Track> _allTracks = new();
@@ -36,28 +48,36 @@ public partial class MainViewModel : ViewModelBase
     
     [ObservableProperty] public partial string FilterText { get; set; } = string.Empty;
     
-    public void AddFiles(IEnumerable<string> files)
+    [ObservableProperty] public partial string StatusText { get; set; } = string.Empty;
+    
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsAnyBusy))] public partial bool AddFilesIsBusy { get; set; } = false;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsAnyBusy))] public partial bool AddFolderIsBusy { get; set; } = false;
+    public bool IsAnyBusy => AddFilesIsBusy || AddFolderIsBusy;
+    
+    public async Task AddFiles(IEnumerable<string> files)
     {
+        AddFilesIsBusy = true;
+        _fileScanCts = new CancellationTokenSource();
         FilterText = string.Empty;
-        var tracks = _trackFetcher.GetFromFilePaths(files);
-        foreach (var track in tracks)
+        var tracks = _trackFetcher.GetFromFilePaths(files, _fileScanCts.Token, _scanProgress);
+        await foreach (var track in tracks)
         {
-            _allTracks.Add(track);
+            TrackList.Add(track);
         }
-
-        TrackList = new(_allTracks);
+        AddFilesIsBusy = false;
     }
 
-    public void AddFolder(string folder)
+    public async Task AddFolder(string folder)
     {
+        AddFolderIsBusy = true;
+        _fileScanCts = new CancellationTokenSource();
         FilterText = string.Empty;
-        var  tracks = _trackFetcher.GetFromFolderPath(folder);
-        foreach (var track in tracks)
+        var  tracks = _trackFetcher.GetFromFolderPath(folder, _fileScanCts.Token, _scanProgress);
+        await foreach (var track in tracks)
         {
-            _allTracks.Add(track);
+            TrackList.Add(track);
         }
-        
-        TrackList = new(_allTracks);
+        AddFolderIsBusy = false;
     }
     
     public void TagsToFilename(string formula)
@@ -93,18 +113,21 @@ public partial class MainViewModel : ViewModelBase
         _allTracks.Clear();
         TrackList.Clear();
     }
-
-    private CancellationTokenSource _filterDebounceToken = new();
+    
+    [RelayCommand]
+    public async Task CancelFileScan()
+    {
+        if (_fileScanCts is {IsCancellationRequested: true})
+            return;
+        
+        await _fileScanCts.CancelAsync();
+        StatusText = "Cancelled";
+    }
     
     async partial void OnFilterTextChanged(string value)
     {
-        await _filterDebounceToken?.CancelAsync()!;
-        _filterDebounceToken?.Dispose();
-        _filterDebounceToken = new();
-        
         try
         {
-            await Task.Delay(300, _filterDebounceToken.Token);
             var filtered = string.IsNullOrEmpty(value)
                 ? _allTracks
                 : _allTracks.FilterByValue(value);

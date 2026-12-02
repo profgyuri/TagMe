@@ -30,59 +30,70 @@
         </ContextMenu>
     </Window.Resources>
 
-    <Grid RowDefinitions="Auto Auto *" Margin="0 8 0 0">
-        <StackPanel Grid.Row="0" 
-                    Orientation="Horizontal" 
-                    Spacing="6" 
-                    HorizontalAlignment="Center"
-                    Margin="0 0 0 8">
-            <!-- Controls -->
-            <Button Click="AddFiles_OnClick"
-                    ToolTip.Tip="Add files"
-                    Classes="header">
-                <icons:MaterialIcon Kind="FileDocumentAdd"/>
-            </Button>
-            <Button Click="AddFolder_OnClick"
-                    ToolTip.Tip="Add folder"
-                    Classes="header">
-                <icons:MaterialIcon Kind="FolderAdd"/>
-            </Button>
-            <Button Command="{Binding ClearGridCommand}" 
-                    ToolTip.Tip="Clear grid"
-                    Classes="header">
-                <icons:MaterialIcon Kind="ClearCircle"/>
-            </Button>
-            <Separator Width="5" Margin="4"/>
-            <Button Click="TagsToFilename_OnClick"
-                    ToolTip.Tip="Tags to filename"
-                    Classes="header">
-                <StackPanel Orientation="Horizontal">
-                    <icons:MaterialIcon Kind="Tag"/>
-                    <icons:MaterialIcon Kind="ArrowRight"/>
-                    <icons:MaterialIcon Kind="FileDocument"/>
-                </StackPanel>
-            </Button>
-            <Button Click="FilenameToTags_OnClick"
-                    ToolTip.Tip="Filename to tags"
-                    Classes="header">
-                <StackPanel Orientation="Horizontal">
-                    <icons:MaterialIcon Kind="FileDocument"/>
-                    <icons:MaterialIcon Kind="ArrowRight"/>
-                    <icons:MaterialIcon Kind="Tag"/>
-                </StackPanel>
-            </Button>
-            <Separator Width="5" Margin="4"/>
-            <Button Click="MoveFiles_OnClick"
-                    ToolTip.Tip="Move files"
-                    Classes="header">
-                <icons:MaterialIcon Kind="FileDocumentMove"/>
-            </Button>
-        </StackPanel>
+    <Grid RowDefinitions="Auto Auto *" Margin="0 8">
+        <Grid Grid.Row="0" ColumnDefinitions="* Auto *">
+            <TextBlock Grid.Column="0" 
+                       Text="{Binding StatusText}"
+                       VerticalAlignment="Center"/>
+            <StackPanel Grid.Column="1" 
+                        Orientation="Horizontal" 
+                        Spacing="6" 
+                        HorizontalAlignment="Center"
+                        Margin="0 0 0 8">
+                <!-- Controls -->
+                <Button Click="AddFiles_OnClick"
+                        ToolTip.Tip="Add files"
+                        Classes.cancellable="{Binding AddFilesIsBusy}"
+                        Classes="header">
+                    <icons:MaterialIcon Kind="FileDocumentAdd"/>
+                </Button>
+                <Button Click="AddFolder_OnClick"
+                        ToolTip.Tip="Add folder"
+                        Classes.cancellable="{Binding AddFolderIsBusy}"
+                        Classes="header">
+                    <icons:MaterialIcon Kind="FolderAdd"/>
+                </Button>
+                <Button Command="{Binding ClearGridCommand}" 
+                        ToolTip.Tip="Clear grid"
+                        IsEnabled="{Binding !IsAnyBusy}"
+                        Classes="header">
+                    <icons:MaterialIcon Kind="ClearCircle"/>
+                </Button>
+                <Separator Width="5" Margin="4"/>
+                <Button Click="TagsToFilename_OnClick"
+                        ToolTip.Tip="Tags to filename"
+                        IsEnabled="{Binding !IsAnyBusy}"
+                        Classes="header">
+                    <StackPanel Orientation="Horizontal">
+                        <icons:MaterialIcon Kind="Tag"/>
+                        <icons:MaterialIcon Kind="ArrowRight"/>
+                        <icons:MaterialIcon Kind="FileDocument"/>
+                    </StackPanel>
+                </Button>
+                <Button Click="FilenameToTags_OnClick"
+                        ToolTip.Tip="Filename to tags"
+                        IsEnabled="{Binding !IsAnyBusy}"
+                        Classes="header">
+                    <StackPanel Orientation="Horizontal">
+                        <icons:MaterialIcon Kind="FileDocument"/>
+                        <icons:MaterialIcon Kind="ArrowRight"/>
+                        <icons:MaterialIcon Kind="Tag"/>
+                    </StackPanel>
+                </Button>
+                <Separator Width="5" Margin="4"/>
+                <Button Click="MoveFiles_OnClick"
+                        ToolTip.Tip="Move files"
+                        IsEnabled="{Binding !IsAnyBusy}"
+                        Classes="header">
+                    <icons:MaterialIcon Kind="FileDocumentMove"/>
+                </Button>
+            </StackPanel>
+        </Grid>
         
         <Grid Grid.Row="1" ColumnDefinitions="Auto *">
             <TextBlock Grid.Column="0" Text="Filter:" Margin="0 6 0 0"/>
             <TextBox Grid.Column="1" 
-                     Text="{Binding FilterText}"
+                     Text="{Binding FilterText, Delay=300}"
                      Classes="filter"/>
         </Grid>
         

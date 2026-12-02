@@ -3,7 +3,7 @@
              x:Class="TagMe.Avalonia.App"
              xmlns:local="using:TagMe.Avalonia"
              xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
-             RequestedThemeVariant="Light">
+             RequestedThemeVariant="Default">
              <!-- "Default" ThemeVariant follows system theme variant. "Dark" or "Light" are other available options. -->
              
     <Application.Resources>
@@ -45,6 +45,15 @@
                 <Setter Property="Background" Value="{DynamicResource HeaderButtonPressedBrush}"/>
                 <Setter Property="Border.BorderThickness" Value="1"/>
                 <Setter Property="Border.BorderBrush" Value="{Binding $parent[Window].Foreground}"/>
+            </Style>
+            <Style Selector="^.cancellable">
+                <Setter Property="Content" Value="x"/>
+                <Setter Property="ContentTemplate">
+                    <DataTemplate>
+                        <materialIcons:MaterialIcon Kind="Cancel"/>
+                    </DataTemplate>
+                </Setter>
+                <Setter Property="ToolTip.Tip" Value="Cancel"/>
             </Style>
         </Style>
         <Style Selector="TextBox.filter">

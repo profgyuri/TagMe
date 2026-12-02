@@ -57,6 +57,12 @@ public partial class MainWindow : Window
         if (topLevel is null) return;
         if (DataContext is not MainViewModel vm) return;
         
+        if (vm.AddFilesIsBusy)
+        {
+            await vm.CancelFileScan();
+            return;
+        };
+        
         var dialogResult = await topLevel.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
             Title = "Choose Music Files",
@@ -66,7 +72,7 @@ public partial class MainWindow : Window
         
         if (dialogResult.Count == 0) return;
         
-        vm.AddFiles(dialogResult.Select(file => file.Path.LocalPath));
+        await vm.AddFiles(dialogResult.Select(file => file.Path.LocalPath));
     }
 
     private async void AddFolder_OnClick(object? sender, RoutedEventArgs e)
@@ -74,6 +80,12 @@ public partial class MainWindow : Window
         var topLevel = GetTopLevel(this);
         if (topLevel is null) return;
         if (DataContext is not MainViewModel vm) return;
+        
+        if (vm.AddFolderIsBusy)
+        {
+            await vm.CancelFileScan();
+            return;
+        };
 
         var dialogResult = await topLevel.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
         {
@@ -83,7 +95,7 @@ public partial class MainWindow : Window
         
         if (dialogResult.Count == 0) return;
         
-        vm.AddFolder(dialogResult[0].Path.LocalPath);
+        await vm.AddFolder(dialogResult[0].Path.LocalPath);
     }
     
     private async void TagsToFilename_OnClick(object? sender, RoutedEventArgs e)
